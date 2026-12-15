@@ -1,7 +1,8 @@
+const QM_CHOICE_HEADERS = ['選択肢1','選択肢2','選択肢3','選択肢4'];
+const QM_LEGACY_HEADERS = ['ID','学年','単元','分類','問題','解答','難易度','配点','解答欄','使用回数','最終使用日','備考','お気に入り','画像ID'];
 const QM = {
   bank: '問題データベース', history: '小テスト履歴', detail: '小テスト明細', presets: '印刷プリセット',
-  headers: ['ID','学年','単元','分類','問題','解答','難易度','配点','解答欄','使用回数','最終使用日','備考','お気に入り','画像ID'],
-  choiceHeaders: ['選択肢1','選択肢2','選択肢3','選択肢4'],
+  headers: [...QM_LEGACY_HEADERS.slice(0,5),...QM_CHOICE_HEADERS,...QM_LEGACY_HEADERS.slice(5)],
   historyHeaders: ['履歴ID','作成日時','タイトル','問題数','設定JSON','B版順序JSON'],
   detailHeaders: ['履歴ID','順番','問題JSON'],
   presetHeaders: ['名前','設定JSON','更新日時']
@@ -12,8 +13,8 @@ function onOpen() {
 function prepareChoiceColumns() {
   const ss=SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('対象のスプレッドシートから実行してください。');
-  locked_(()=>bankSheet_(ss));
-  ss.toast('問題データベースのO〜R列を確認してください。','選択肢列を準備',5);
+  locked_(()=>bankSheet_(ss,true));
+  ss.toast('選択肢はF〜I列、解答はJ列です。','選択肢列を準備',5);
 }
 function openQuizMaker() {
   SpreadsheetApp.getUi().showModalDialog(doGet().setWidth(1200).setHeight(780), 'Quiz Maker');
@@ -25,7 +26,7 @@ function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('スプレッドシートに紐付いたApps Scriptで setup を実行してください。');
   return locked_(() => {
-    bankSheet_(ss);
+    bankSheet_(ss,true);
     ensure_(ss, QM.history, QM.historyHeaders);
     ensure_(ss, QM.detail, QM.detailHeaders);
     ensure_(ss, QM.presets, QM.presetHeaders);
@@ -43,11 +44,6 @@ function ensure_(ss, name, headers) {
   if (sh.getLastRow() === 0) {
     sh.getRange(1,1,1,headers.length).setValues([headers]).setFontWeight('bold').setBackground('#e2e8f0');
     sh.setFrozenRows(1);
-    if (name === QM.bank) {
-      sh.setColumnWidth(5,420); sh.setColumnWidth(6,180);
-      sh.getRange('E:F').setNumberFormat('@').setWrap(true);
-      sh.getRange('A:A').setNumberFormat('@');
-    }
   } else {
     const actual = sh.getRange(1,1,1,headers.length).getDisplayValues()[0];
     if (headers.some((h,i)=>h!==actual[i])) throw new Error(name+' の列見出しが異なります。READMEの列順をご確認ください。');
@@ -66,19 +62,46 @@ function rows_(sh,n) {
 function parse_(v, fallback) { try { return JSON.parse(v); } catch(e) { return fallback; } }
 function literal_(v) { const s=String(v); return s.startsWith('=') ? "'"+s : s; }
 function positive_(v, fallback) { const n=Number(v); return String(v).trim() && Number.isFinite(n) && n>=0 ? n : fallback; }
-function bankSheet_(ss) {
-  const sh=ensure_(ss,QM.bank,QM.headers);
-  const width=QM.headers.length+QM.choiceHeaders.length;
-  if (sh.getMaxColumns()<width) sh.insertColumnsAfter(sh.getMaxColumns(),width-sh.getMaxColumns());
-  const range=sh.getRange(1,15,1,4), got=range.getDisplayValues()[0];
-  if (got.every((h,i)=>h===QM.choiceHeaders[i])) return sh;
-  // Do not repurpose O:R if the owner has already stored other data there.
-  if (got.some(Boolean) || (sh.getLastRow()>1 && !sh.getRange(2,15,sh.getLastRow()-1,4).isBlank())) {
-    throw new Error('問題データベースのO〜R列に既存データがあります。移行のため、この範囲の内容をご確認ください。データは変更していません。');
+function bankSheet_(ss, prepare = false) {
+  let sh=ss.getSheetByName(QM.bank);
+  if(!sh && prepare) sh=ss.insertSheet(QM.bank);
+  const setupTip='スプレッドシートで「Quiz Maker → 選択肢列を準備」を実行してから、アプリを再読込してください。';
+  if(!sh)throw new Error('問題データベースがありません。'+setupTip);
+  const width=QM.headers.length,max=sh.getMaxColumns(),last=sh.getLastRow();
+  const head=last?sh.getRange(1,1,1,Math.min(width,max)).getDisplayValues()[0]:[];
+  const same=(start,want)=>want.every((h,i)=>head[start+i]===h);
+  if(same(0,QM.headers))return sh;
+  // A structural change is opt-in. Reopening the app alone never reorders columns.
+  const legacy=same(0,QM_LEGACY_HEADERS);
+  const appended=legacy&&same(14,QM_CHOICE_HEADERS);
+  const rightCols=Math.max(0,Math.min(width,max)-14);
+  const blankTail=legacy&&(!rightCols||sh.getRange(1,15,last,rightCols).isBlank());
+  // Recover safely if a previous run completed the insertion but not the new headings.
+  const unfinished=same(0,QM_LEGACY_HEADERS.slice(0,5))&&same(9,QM_LEGACY_HEADERS.slice(5))&&
+    sh.getRange(1,6,last,4).isBlank();
+  if(last&&!appended&&!blankTail&&!unfinished)
+    throw new Error('問題データベースの列構成を確認できません。既存データは変更していません。READMEの列順をご確認ください。');
+  if(!prepare)throw new Error(setupTip);
+  if(appended){
+    // Move the column range natively; keep row values, formats and formulas.
+    sh.moveColumns(sh.getRange(1,15,1,4),6);
+  }else{
+    if(!last){
+      if(max<width)sh.insertColumnsAfter(max,width-max);
+      sh.getRange(1,1,1,width).setValues([QM.headers]).setFontWeight('bold').setBackground('#e2e8f0');
+      sh.setFrozenRows(1);
+      sh.setColumnWidth(5,420);
+      sh.setColumnWidth(10,180);
+      sh.getRange('A:A').setNumberFormat('@');
+      sh.getRange('E:E').setNumberFormat('@').setWrap(true);
+      sh.getRange('J:J').setNumberFormat('@').setWrap(true);
+    }else{
+      if(!unfinished)sh.insertColumnsBefore(6,4);
+      sh.getRange(1,6,1,4).setValues([QM_CHOICE_HEADERS]).setFontWeight('bold').setBackground('#e2e8f0');
+    }
+    sh.getRange('F:I').setNumberFormat('@').setWrap(true);
+    for(let c=6;c<=9;c++)sh.setColumnWidth(c,180);
   }
-  sh.getRange('O:R').setNumberFormat('@').setWrap(true);
-  range.setValues([QM.choiceHeaders]).setFontWeight('bold').setBackground('#e2e8f0');
-  for (let col=15;col<=18;col++) sh.setColumnWidth(col,180);
   return sh;
 }
 function readChoices_(values, answer) {
@@ -89,7 +112,7 @@ function readChoices_(values, answer) {
   const index=/^[1-4]$/.test(key)?Number(key)-1:['ア','イ','ウ','エ'].indexOf(key);
   const duplicates=new Set(cells.map(v=>v.normalize('NFKC')));
   if(cells.length<2||cells.length>4||cells.some(v=>!v)||duplicates.size!==cells.length||index<0||index>=cells.length)
-    return {choiceError:'選択肢は重複・途中の空欄なしで2〜4個、F列の正答は選択肢の番号（1〜4）を指定してください。'};
+    return {choiceError:'選択肢は重複・途中の空欄なしで2〜4個、J列の正答は選択肢の番号（1〜4）を指定してください。'};
   return {choices:cells,correctChoice:index};
 }
 function bank_() {
@@ -99,9 +122,9 @@ function bank_() {
     let id=r[0].trim();
     if (!id || seen.has(id)) { id=Utilities.getUuid(); changes.push([i+2,id]); }
     seen.add(id);
-    questions.push({id,grade:r[1],unit:r[2],category:r[3],question:r[4],answer:r[5],difficulty:r[6],
-      points:positive_(r[7],1),size:['小','中','大'].includes(r[8])?r[8]:'自動',used:positive_(r[9],0),
-      last:r[10],note:r[11],favorite:/^(true|1|yes|○|★)$/i.test(r[12]),image:r[13].trim(),row:i+2,...readChoices_(r.slice(14,18),r[5])});
+    questions.push({id,grade:r[1],unit:r[2],category:r[3],question:r[4],answer:r[9],difficulty:r[10],
+      points:positive_(r[11],1),size:['小','中','大'].includes(r[12])?r[12]:'自動',used:positive_(r[13],0),
+      last:r[14],note:r[15],favorite:/^(true|1|yes|○|★)$/i.test(r[16]),image:r[17].trim(),row:i+2,...readChoices_(r.slice(5,9),r[9])});
   });
   changes.forEach(([row,id])=>sh.getRange(row,1).setValue(id));
   return {sh,questions};
@@ -118,7 +141,7 @@ function setFavorite(id, value) {
   return locked_(()=>{
     const data=bank_(), q=data.questions.find(x=>x.id===id);
     if (!q) throw new Error('問題が見つかりません。再読込してください。');
-    data.sh.getRange(q.row,13).setValue(Boolean(value));
+    data.sh.getRange(q.row,17).setValue(Boolean(value));
     return true;
   });
 }
@@ -145,6 +168,7 @@ function checkChoiceSnapshot_(q, hasB) {
 function saveQuiz(payload) {
   return locked_(()=>{
     if (!payload || !Array.isArray(payload.questions) || !payload.questions.length || payload.questions.length>200) throw new Error('1〜200問を選択してください。');
+    bankSheet_(book_()); // Refuse an unprepared or unknown question sheet before writing history.
     const h=sheet_(QM.history,QM.historyHeaders), d=sheet_(QM.detail,QM.detailHeaders);
     const id=String(payload.id||'');
     if (!/^[a-zA-Z0-9_-]{10,100}$/.test(id)) throw new Error('履歴IDが不正です。');
@@ -167,7 +191,7 @@ function saveQuiz(payload) {
     d.getRange(d.getLastRow()+1,1,records.length,3).setValues(records);
     h.appendRow([id,new Date(),literal_(String(payload.settings.title||'小テスト').slice(0,200)),records.length,settings,order]);
     const b=bank_();
-    b.questions.filter(q=>ids.has(q.id)).forEach(q=>b.sh.getRange(q.row,10,1,2).setValues([[q.used+1,new Date()]]));
+    b.questions.filter(q=>ids.has(q.id)).forEach(q=>b.sh.getRange(q.row,14,1,2).setValues([[q.used+1,new Date()]]));
     return id;
   });
 }
