@@ -1,12 +1,19 @@
 const QM = {
   bank: '問題データベース', history: '小テスト履歴', detail: '小テスト明細', presets: '印刷プリセット',
   headers: ['ID','学年','単元','分類','問題','解答','難易度','配点','解答欄','使用回数','最終使用日','備考','お気に入り','画像ID'],
+  choiceHeaders: ['選択肢1','選択肢2','選択肢3','選択肢4'],
   historyHeaders: ['履歴ID','作成日時','タイトル','問題数','設定JSON','B版順序JSON'],
   detailHeaders: ['履歴ID','順番','問題JSON'],
   presetHeaders: ['名前','設定JSON','更新日時']
 };
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Quiz Maker').addItem('初期設定','setup').addItem('小テストを作成','openQuizMaker').addToUi();
+  SpreadsheetApp.getUi().createMenu('Quiz Maker').addItem('初期設定','setup').addItem('選択肢列を準備','prepareChoiceColumns').addItem('小テストを作成','openQuizMaker').addToUi();
+}
+function prepareChoiceColumns() {
+  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('対象のスプレッドシートから実行してください。');
+  locked_(()=>bankSheet_(ss));
+  ss.toast('問題データベースのO〜R列を確認してください。','選択肢列を準備',5);
 }
 function openQuizMaker() {
   SpreadsheetApp.getUi().showModalDialog(doGet().setWidth(1200).setHeight(780), 'Quiz Maker');
@@ -18,7 +25,7 @@ function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('スプレッドシートに紐付いたApps Scriptで setup を実行してください。');
   return locked_(() => {
-    ensure_(ss, QM.bank, QM.headers);
+    bankSheet_(ss);
     ensure_(ss, QM.history, QM.historyHeaders);
     ensure_(ss, QM.detail, QM.detailHeaders);
     ensure_(ss, QM.presets, QM.presetHeaders);
@@ -59,8 +66,34 @@ function rows_(sh,n) {
 function parse_(v, fallback) { try { return JSON.parse(v); } catch(e) { return fallback; } }
 function literal_(v) { const s=String(v); return s.startsWith('=') ? "'"+s : s; }
 function positive_(v, fallback) { const n=Number(v); return String(v).trim() && Number.isFinite(n) && n>=0 ? n : fallback; }
+function bankSheet_(ss) {
+  const sh=ensure_(ss,QM.bank,QM.headers);
+  const width=QM.headers.length+QM.choiceHeaders.length;
+  if (sh.getMaxColumns()<width) sh.insertColumnsAfter(sh.getMaxColumns(),width-sh.getMaxColumns());
+  const range=sh.getRange(1,15,1,4), got=range.getDisplayValues()[0];
+  if (got.every((h,i)=>h===QM.choiceHeaders[i])) return sh;
+  // Do not repurpose O:R if the owner has already stored other data there.
+  if (got.some(Boolean) || (sh.getLastRow()>1 && !sh.getRange(2,15,sh.getLastRow()-1,4).isBlank())) {
+    throw new Error('問題データベースのO〜R列に既存データがあります。移行のため、この範囲の内容をご確認ください。データは変更していません。');
+  }
+  sh.getRange('O:R').setNumberFormat('@').setWrap(true);
+  range.setValues([QM.choiceHeaders]).setFontWeight('bold').setBackground('#e2e8f0');
+  for (let col=15;col<=18;col++) sh.setColumnWidth(col,180);
+  return sh;
+}
+function readChoices_(values, answer) {
+  const cells=values.map(v=>String(v??'').trim());
+  if (!cells.some(Boolean)) return {};
+  while(cells.length&&!cells[cells.length-1])cells.pop();
+  const key=String(answer??'').trim().normalize('NFKC');
+  const index=/^[1-4]$/.test(key)?Number(key)-1:['ア','イ','ウ','エ'].indexOf(key);
+  const duplicates=new Set(cells.map(v=>v.normalize('NFKC')));
+  if(cells.length<2||cells.length>4||cells.some(v=>!v)||duplicates.size!==cells.length||index<0||index>=cells.length)
+    return {choiceError:'選択肢は重複・途中の空欄なしで2〜4個、F列の正答は選択肢の番号（1〜4）を指定してください。'};
+  return {choices:cells,correctChoice:index};
+}
 function bank_() {
-  const sh=sheet_(QM.bank, QM.headers), raw=rows_(sh,14), seen=new Set(), questions=[], changes=[];
+  const sh=bankSheet_(book_()), raw=rows_(sh,18), seen=new Set(), questions=[], changes=[];
   raw.forEach((r,i)=>{
     if (!r[4].trim()) return;
     let id=r[0].trim();
@@ -68,7 +101,7 @@ function bank_() {
     seen.add(id);
     questions.push({id,grade:r[1],unit:r[2],category:r[3],question:r[4],answer:r[5],difficulty:r[6],
       points:positive_(r[7],1),size:['小','中','大'].includes(r[8])?r[8]:'自動',used:positive_(r[9],0),
-      last:r[10],note:r[11],favorite:/^(true|1|yes|○|★)$/i.test(r[12]),image:r[13].trim(),row:i+2});
+      last:r[10],note:r[11],favorite:/^(true|1|yes|○|★)$/i.test(r[12]),image:r[13].trim(),row:i+2,...readChoices_(r.slice(14,18),r[5])});
   });
   changes.forEach(([row,id])=>sh.getRange(row,1).setValue(id));
   return {sh,questions};
@@ -101,6 +134,14 @@ function getImage(id) {
     throw new Error('PNG/JPEG/GIF/WebP、2MB以下の画像を使用してください。');
   return 'data:'+type+';base64,'+Utilities.base64Encode(file.getBlob().getBytes());
 }
+function checkChoiceSnapshot_(q, hasB) {
+  if(q.choiceError)throw new Error('問題データベースで選択肢を修正してください。');
+  if(!Array.isArray(q.choices))return;
+  const d=readChoices_(q.choices,q.correctChoice+1);
+  const ok=order=>Array.isArray(order)&&order.length===q.choices.length&&new Set(order).size===order.length&&order.every(i=>Number.isInteger(i)&&i>=0&&i<q.choices.length);
+  if(!Number.isInteger(q.correctChoice)||!d.choices||d.choices.length!==q.choices.length||!ok(q.choiceOrderA)||(hasB&&!ok(q.choiceOrderB)))
+    throw new Error('選択肢の問題情報が不正です。選択肢を再抽選してください。');
+}
 function saveQuiz(payload) {
   return locked_(()=>{
     if (!payload || !Array.isArray(payload.questions) || !payload.questions.length || payload.questions.length>200) throw new Error('1〜200問を選択してください。');
@@ -109,11 +150,13 @@ function saveQuiz(payload) {
     if (!/^[a-zA-Z0-9_-]{10,100}$/.test(id)) throw new Error('履歴IDが不正です。');
     if (rows_(h,6).some(r=>r[0]===id)) return id;
     const settings=JSON.stringify(payload.settings||{}), order=JSON.stringify(payload.orderB||[]);
+    const hasB=Array.isArray(payload.orderB)&&payload.orderB.length>0;
     if (settings.length>10000 || order.length>40000) throw new Error('設定が大きすぎます。');
     const ids=new Set();
     const records=payload.questions.map((q,i)=>{
       if (!q.id || ids.has(q.id) || !String(q.question||'').trim()) throw new Error('問題情報が不正です。');
       if (!String(q.answer||'').trim()) throw new Error('解答未登録の問題があります。');
+      checkChoiceSnapshot_(q,hasB);
       ids.add(q.id);
       const json=JSON.stringify(q);
       if (json.length>45000) throw new Error('問題データが長すぎます。');
