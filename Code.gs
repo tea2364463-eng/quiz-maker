@@ -7,7 +7,13 @@ const QM = {
   presetHeaders: ['名前','設定JSON','更新日時']
 };
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Quiz Maker').addItem('初期設定','setup').addItem('小テストを作成','openQuizMaker').addToUi();
+  SpreadsheetApp.getUi().createMenu('Quiz Maker').addItem('初期設定','setup').addItem('選択肢列を準備','prepareChoiceColumns').addItem('小テストを作成','openQuizMaker').addToUi();
+}
+function prepareChoiceColumns() {
+  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('対象のスプレッドシートから実行してください。');
+  locked_(()=>bankSheet_(ss));
+  ss.toast('問題データベースのO〜R列を確認してください。','選択肢列を準備',5);
 }
 function openQuizMaker() {
   SpreadsheetApp.getUi().showModalDialog(doGet().setWidth(1200).setHeight(780), 'Quiz Maker');
@@ -85,26 +91,6 @@ function readChoices_(values, answer) {
   if(cells.length<2||cells.length>4||cells.some(v=>!v)||duplicates.size!==cells.length||index<0||index>=cells.length)
     return {choiceError:'選択肢は重複・途中の空欄なしで2〜4個、F列の正答は選択肢の番号（1〜4）を指定してください。'};
   return {choices:cells,correctChoice:index};
-}
-function registerChoice(payload){
-  return locked_(()=>{
-    if(!payload||!Array.isArray(payload.choices)||payload.choices.length<2||payload.choices.length>4)
-      throw new Error('選択肢を2〜4個入力してください。');
-    const stem=String(payload.question??'').trim(), answer=String(payload.correct??'').trim();
-    const data=readChoices_(payload.choices,answer);
-    const meta=['grade','unit','category','difficulty'].map(k=>String(payload[k]??'').trim());
-    if(!stem||stem.length>1200||meta.some(v=>v.length>80)||payload.choices.some(v=>typeof v!=='string'||!v.trim()||v.length>240))
-      throw new Error('問題文（1200文字以内）と各選択肢（240文字以内）を入力してください。');
-    if(data.choiceError||!data.choices)throw new Error(data.choiceError||'選択肢を入力してください。');
-    const [grade,unit,category,difficulty]=meta,sh=bankSheet_(book_());
-    const points=positive_(payload.points,1);
-    if(points>1000)throw new Error('配点は0〜1000点で指定してください。');
-    const id=Utilities.getUuid();
-    const row=[id,grade,unit,category,stem,String(data.correctChoice+1),difficulty,points,'自動','','','',false,'',...data.choices];
-    while(row.length<18)row.push('');
-    sh.getRange(sh.getLastRow()+1,1,1,18).setValues([row.map(v=>typeof v==='string'?literal_(v):v)]);
-    return id;
-  });
 }
 function bank_() {
   const sh=bankSheet_(book_()), raw=rows_(sh,18), seen=new Set(), questions=[], changes=[];

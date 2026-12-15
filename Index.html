@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,"Noto Sans JP",sans-serif;color:#172b39;background:#f3f6f8}button,input,select{font:inherit}button{cursor:pointer;border:1px solid #d3dce0;border-radius:7px;background:white;padding:8px 12px;color:inherit}button:hover{background:#edf5f3}button:disabled{opacity:.4;cursor:default}button.primary{background:#17665c;color:white;border-color:#17665c}input,select{min-width:0;padding:7px 9px;border:1px solid #c9d4d9;border-radius:6px;background:white;color:inherit}input[type=checkbox]{accent-color:#17665c}header{background:#173b42;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}header h1{font-size:20px;letter-spacing:.04em;margin:0}header span{color:#b6d4d0}header button{margin-left:auto;color:#173b42}main{max-width:1500px;margin:auto;padding:18px}.toolbar,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar{margin-bottom:12px}.toolbar input{flex:1}.badge{background:#e0eeea;color:#17665c;border-radius:20px;padding:4px 10px;font-weight:bold}.two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}.card{background:white;border:1px solid #d9e1e4;border-radius:12px;padding:14px;min-width:0}h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 5px}.filters{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.filters input[type=search]{grid-column:1/-1}.filters label{display:flex;gap:6px;align-items:center}.scroll{max-height:365px;overflow:auto;border-top:1px solid #e0e6e9;margin-top:9px}.question{display:flex;align-items:flex-start;gap:9px;border-bottom:1px solid #e6ebee;padding:10px 2px}.question .body{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}.meta{color:#607780;font-size:12px}.ans{color:#536b65;font-size:13px}.star{font-size:19px;padding:2px 7px;border:0}.star.on{color:#ac7900}.small{padding:4px 8px;font-size:12px}.selected{cursor:grab}.selected.drag{opacity:.45}.index{font-weight:bold;min-width:25px;color:#17665c}.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:10px}.settings label{display:flex;flex-direction:column;gap:3px;color:#506873;font-size:12px}.settings label.check{flex-direction:row;align-items:center;color:#172b39}.settings input,.settings select{width:100%}.settings input[type=checkbox]{width:auto}.section{margin-top:14px}.notice{padding:9px 12px;border-radius:7px;margin:8px 0;background:#e9f3ef;color:#175d4e;white-space:pre-wrap}.notice.error{background:#fff0e9;color:#9e381b}.hidden,[hidden]{display:none!important}.muted{color:#6b7b83}.preview-wrap{overflow:auto;padding:15px;background:#dfe6e9;border-radius:9px;max-height:80vh}.paper{background:#fff;color:#111;display:grid;gap:0;overflow:hidden;margin:0 auto 14px;box-shadow:0 2px 8px #172b3922;box-sizing:border-box;break-after:page;page-break-after:always}.panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;border:0;font-family:"Yu Gothic","Meiryo",sans-serif;line-height:1.35}.panel.cut{border:0.2mm dashed #888}.paperTitle{text-align:center;font-size:1.28em;font-weight:700;line-height:1.15;overflow-wrap:anywhere;margin-bottom:1.5mm}.score{text-align:right;font-size:.85em;margin-bottom:1mm}.questionRows{min-height:0;flex:1;overflow:visible}.printRow{display:grid;gap:2mm;align-items:stretch;break-inside:avoid;page-break-inside:avoid}.qtext{display:flex;gap:1mm;align-items:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;padding:1mm 0}.qnum{flex:none;font-weight:normal}.qcontent{min-width:0;flex:1}.qcontent img{display:block;max-width:100%;object-fit:contain;margin-top:1mm}.answerbox{border:.25mm solid #333;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;padding:1mm;min-width:0;color:#b42323}.answerbox .invisible{visibility:hidden}.nameLine{display:flex;align-items:end;gap:1mm;white-space:nowrap;margin-top:2mm;flex:none;font-size:.94em}.nameLine span{border-bottom:.2mm solid #333;min-width:4mm;display:inline-block;text-align:right}.nameLine .fullname{flex:1;min-width:12mm}.pageLabel{font-size:.7em;text-align:right;margin-top:1mm}.projection{background:#fff;padding:24px;border:1px solid #ccd9dc;border-radius:12px;min-height:280px;text-align:center}.projection .large{font-size:clamp(25px,5vw,60px);white-space:pre-wrap;overflow-wrap:anywhere;margin:24px 0}.projection .reveal{color:#b32626;font-size:clamp(26px,5vw,56px);white-space:pre-wrap;overflow-wrap:anywhere}.projection img{max-height:35vh;max-width:90%;object-fit:contain}.history-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}.history-entry{display:flex;align-items:center;gap:8px;justify-content:space-between}.history-entry span{overflow-wrap:anywhere}.measure{position:absolute;left:-30000px;top:0;visibility:hidden;pointer-events:none}#printRoot{display:none}
 @media(max-width:800px){main{padding:10px}.two{grid-template-columns:1fr}.scroll{max-height:330px}header{padding:12px}.toolbar input{flex-basis:100%}}
 @media print{html,body{margin:0!important;padding:0!important;background:white!important;width:auto!important;height:auto!important}header,main,.measure{display:none!important}#printRoot{display:block!important}.paper{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}.paper:last-child{break-after:auto;page-break-after:auto}.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-details.choice-editor{margin:10px 0;border:1px solid #d9e4e3;border-radius:8px;padding:8px 10px;background:#f5faf9}details.choice-editor summary{font-weight:700;cursor:pointer;color:#17665c}.choice-editor form{margin-top:10px}.choice-editor .choice-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.choice-editor label{display:flex;flex-direction:column;gap:3px;font-size:12px}.choice-editor input,.choice-editor textarea,.choice-editor select{width:100%;font:inherit}.choice-editor textarea{min-height:4em;resize:vertical;border:1px solid #c9d4d9;border-radius:6px;padding:6px}.choice-editor .wide{grid-column:1/-1}.choice-editor .validation{color:#9e381b;min-height:1.4em;margin:6px 0}.choice-options{margin-top:.5mm}
+.sheet-guide{margin:0 0 10px;color:#506873;font-size:12px}.choice-options{margin-top:.5mm}
 </style>
 <style id="pageStyle"></style>
 </head>
@@ -20,21 +20,7 @@ details.choice-editor{margin:10px 0;border:1px solid #d9e4e3;border-radius:8px;p
 <div class="toolbar"><label for="title">タイトル</label><input id="title" value="理科 小テスト" maxlength="120"><span id="total" class="badge">0問 / 0点</span></div>
 <div class="two">
 <section class="card"><h2>問題データベース</h2>
-<details class="choice-editor"><summary>＋ 選択問題を登録（2〜4択）</summary>
-<form id="choiceForm"><div class="choice-fields">
-<label class="wide">問題文<textarea id="newChoiceStem" required maxlength="1200"></textarea></label>
-<label>学年（任意）<input id="newChoiceGrade" maxlength="80" placeholder="例：2"></label>
-<label>単元（任意）<input id="newChoiceUnit" maxlength="80"></label>
-<label>分類（任意）<input id="newChoiceCategory" maxlength="80"></label>
-<label>難易度（任意）<input id="newChoiceDifficulty" maxlength="80"></label>
-<label>選択肢の数<select id="newChoiceCount"><option>2</option><option selected>3</option><option>4</option></select></label>
-<label>配点<input id="newChoicePoints" type="number" min="0" max="1000" step="any" value="1"></label>
-<label data-choice-input="1">選択肢1<input id="newChoice1" maxlength="240" required></label>
-<label data-choice-input="2">選択肢2<input id="newChoice2" maxlength="240" required></label>
-<label data-choice-input="3">選択肢3<input id="newChoice3" maxlength="240" required></label>
-<label data-choice-input="4" hidden>選択肢4<input id="newChoice4" maxlength="240" disabled></label>
-<label class="wide">正答（登録時の選択肢番号）<select id="newChoiceCorrect" required></select></label>
-</div><p class="validation" id="choiceFormError" role="status"></p><button class="primary" id="registerChoice" type="submit">問題データベースに登録</button></form></details>
+<p class="sheet-guide">問題の登録・編集はスプレッドシートの「問題データベース」から行い、右上の「再読込」を押してください。O〜Rに選択肢を2〜4個入れると選択式、空欄なら記述式です。</p>
 <div class="filters">
 <input id="search" type="search" placeholder="問題・正答・備考を検索">
 <select id="grade" aria-label="学年"></select><select id="unit" aria-label="単元"></select><select id="category" aria-label="分類"></select><select id="difficulty" aria-label="難易度"></select>
@@ -99,16 +85,6 @@ function formatted(q, version){
 function currentChoiceIssues(){
   return state.chosen.filter(q=>q.choiceError||(q.choices&&!formatted(q,'A').answer));
 }
-function redrawChoiceCount(){
-  const count=Number($('newChoiceCount').value), select=$('newChoiceCorrect'),old=select.value;
-  document.querySelectorAll('[data-choice-input]').forEach(label=>{
-    const n=Number(label.dataset.choiceInput), input=$('newChoice'+n);
-    label.hidden=n>count;input.disabled=n>count;input.required=n<=count;
-  });
-  select.replaceChildren(new Option('正答を選ぶ',''));
-  for(let i=1;i<=count;i++)select.add(new Option('選択肢'+i,String(i)));
-  select.value=old&&Number(old)<=count?old:'';
-}
 function uid(){return typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)}
 function changed(){state.saveId=null;state.b=[];$('version').value='A';render();schedule()}
 function filters(){for(const [k,label] of Object.entries({grade:'学年',unit:'単元',category:'分類',difficulty:'難易度'})){const e=$(k),old=e.value;e.replaceChildren(new Option(label+'：すべて',''));[...new Set(state.bank.map(q=>q[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja',{numeric:true})).forEach(v=>e.add(new Option(v,v)));e.value=old;if(e.selectedIndex<0)e.selectedIndex=0}}
@@ -166,35 +142,6 @@ function renderProject(){const q=state.project[state.pi];if(!q)return;const box=
 function stepProject(n){state.pi=Math.max(0,Math.min(state.project.length-1,state.pi+n));state.reveal=false;renderProject()}
 function toggleAnswer(){state.reveal=!state.reveal;renderProject()}
 $('reload').onclick=()=>run(async()=>{state.images.clear();state.imageErrors.clear();await reload();schedule()});
-$('newChoiceCount').onchange=redrawChoiceCount;
-redrawChoiceCount();
-$('choiceForm').onsubmit=e=>{
- e.preventDefault();
- const submit=$('registerChoice'),error=$('choiceFormError');
- if(submit.disabled||state.busy)return;
- const count=Number($('newChoiceCount').value);
- const choices=Array.from({length:count},(_,i)=>$('newChoice'+(i+1)).value.trim());
- const question=$('newChoiceStem').value.trim(),correct=$('newChoiceCorrect').value;
- if(!question||choices.some(v=>!v)||new Set(choices.map(v=>v.normalize('NFKC'))).size!==count||!correct){
-   error.textContent='問題文と異なる選択肢をすべて入力し、正答を選んでください。';return;
- }
- error.textContent='';
- void run(async()=>{
-   submit.disabled=true;let saved=false;
-   try{
-     await api('registerChoice',{question,choices,correct,grade:$('newChoiceGrade').value,
-       unit:$('newChoiceUnit').value,category:$('newChoiceCategory').value,
-       difficulty:$('newChoiceDifficulty').value,points:$('newChoicePoints').value});
-     saved=true;
-     $('newChoiceStem').value='';for(let i=1;i<=4;i++)$('newChoice'+i).value='';
-     $('newChoiceCorrect').value='';
-     await reload();error.textContent='登録しました。';msg('選択問題を登録しました。一覧から選択できます。');$('newChoiceStem').focus();
-   }catch(err){
-     error.textContent=saved?'登録済みです。一覧を再読込してください。':err.message||String(err);
-     if(saved)msg(error.textContent,true);
-   }finally{submit.disabled=false;}
- });
-};
 for(const k of ['search','grade','unit','category','difficulty','favoriteOnly','unusedOnly'])$(k).addEventListener(k==='search'?'input':'change',renderBank);
 $('selectAll').onclick=()=>add(visible());$('clearVisible').onclick=()=>{const ids=new Set(visible().map(q=>q.id));state.chosen=state.chosen.filter(q=>!ids.has(q.id));changed()};
 $('random').onclick=()=>{const selected=new Set(state.chosen.map(q=>q.id));const pool=shuffle(visible().filter(q=>!selected.has(q.id)));const n=Math.floor(Number($('randomCount').value));if(!Number.isFinite(n)||n<1||n>200){msg('抽出数は1〜200問で指定してください。',true);return}if(pool.length<n){msg('抽出候補は'+pool.length+'問です。問題数を減らしてください。',true);return}if($('randomMode').value==='least')pool.sort((a,b)=>a.used-b.used);add(pool.slice(0,n))};

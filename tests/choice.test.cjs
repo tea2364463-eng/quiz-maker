@@ -29,7 +29,7 @@ class Sheet {
 function gas(bank){
   const sheets=new Map([['問題データベース',bank]]);
   const ss={getId:()=> 'test',getSheetByName:n=>sheets.get(n),insertSheet:n=>{const sh=new Sheet;sheets.set(n,sh);return sh}};
-  let i=0;
+  let i=0;ss.toast=()=>{};
   const c=vm.createContext({
     SpreadsheetApp:{getActiveSpreadsheet:()=>ss,openById:()=>ss,flush:()=>{}},
     PropertiesService:{getScriptProperties:()=>({getProperty:()=> 'test',setProperty(){}})},
@@ -58,15 +58,33 @@ test('existing spreadsheet content beyond column N is never overwritten',()=>{
   const row=[];row[14]='保存済み';const b=gas(new Sheet([headers,row]));assert.throws(()=>b.run('getData()'),/O〜R/);
   assert.equal(b.bank.rows[1][14],'保存済み');
 });
-test('registering choice questions validates input and preserves correct source index',()=>{
-  const {run,bank}=gas(new Sheet([headers]));
-  const payload={question:'=気象の問題',grade:'2',unit:'気象',choices:['前線','雲','雨'],correct:'2',points:2};
-  run('registerChoice(payload)',{payload});const [q]=run('getData()').questions;
-  assert.equal(q.question,'=気象の問題');assert.equal(q.correctChoice,1);assert.deepEqual(q.choices,['前線','雲','雨']);assert.equal(q.points,2);
-  assert.throws(()=>run('registerChoice(payload)',{payload:{...payload,choices:['雲','雲']}}),/重複/);
-  assert.throws(()=>run('registerChoice(payload)',{payload:{...payload,correct:'4'}}),/正答/);
-  const bad=['broken','','','','壊れた行','2'];bad[14]='雲';bad[16]='雨';bank.appendRow(bad);
-  assert.match(run('getData()').questions[1].choiceError,/途中の空欄/);
+function bankRow(stem, answer, choices=[]){
+  const row=Array(18).fill('');row[4]=stem;row[5]=answer;
+  choices.forEach((v,i)=>{row[14+i]=v});return row;
+}
+test('spreadsheet is the only registration path; menu prepares four columns before entry',()=>{
+  const {run,bank}=gas(new Sheet([headers]));bank.maxColumns=14;
+  assert.equal(run('typeof registerChoice'),'undefined');
+  assert.doesNotMatch(html,/choiceForm|api\('registerChoice'/);
+  run('prepareChoiceColumns(); 0');assert.equal(bank.maxColumns,18);
+  assert.deepEqual(bank.rows[0].slice(14),['選択肢1','選択肢2','選択肢3','選択肢4']);
+  assert.equal(bank.rows.length,1);
+  run('prepareChoiceColumns(); 0');assert.equal(bank.rows.length,1);
+});
+test('sheet counts 0 and 2–4 options automatically and resolves original correct position',()=>{
+  const bank=new Sheet([[...headers,'選択肢1','選択肢2','選択肢3','選択肢4'],
+    bankRow('記述','水滴'),bankRow('二択','２',['寒気','暖気']),
+    bankRow('三択','ウ',['雲','雨','雪']),bankRow('四択',1,['水','氷','液体','気体'])]);
+  const {run}=gas(bank);const qs=run('getData()').questions;
+  assert.deepEqual(qs.map(q=>q.choices?.length??0),[0,2,3,4]);assert.deepEqual(qs.slice(1).map(q=>q.correctChoice),[1,2,0]);
+  assert.equal(qs[0].answer,'水滴');assert.equal(bank.rows[1][5],'水滴');
+});
+test('one option or a gap or duplicate or out-of-range answer is a sheet error, not a written question',()=>{
+  const bank=new Sheet([[...headers,'選択肢1','選択肢2','選択肢3','選択肢4'],
+    bankRow('一つ','1',['雲']),bankRow('途中空白','1',['雲','','雨']),
+    bankRow('重複','1',['雲','雲']),bankRow('正答が範囲外','4',['雲','雨'])]);
+  const {run}=gas(bank);const qs=run('getData()').questions;
+  for(const q of qs){assert.match(q.choiceError,/選択肢/);assert.equal(q.choices,undefined);}
 });
 test('2–4 choice permutations always re-key the same answer; rendering is stable',()=>{
   const run=client();
@@ -90,8 +108,7 @@ test('2–4 choice permutations always re-key the same answer; rendering is stab
   assert.deepEqual(run("formatted(stampChoices(free,'A'),'A')",{free}),free);
 });
 test('stored A/B choices and reprint match after question bank edits',()=>{
-  const {run,bank}=gas(new Sheet([headers]));
-  run('registerChoice(payload)',{payload:{question:'雲の問題',choices:['水','氷'],correct:'1'}});
+  const {run,bank}=gas(new Sheet([[...headers,'選択肢1','選択肢2','選択肢3','選択肢4'],bankRow('雲の問題','1',['水','氷'])]));
   const [q]=run('getData()').questions;
   const snapshot={...q,choiceOrderA:[0,1],choiceOrderB:[1,0]};
   const payload={id:'history-12345',questions:[snapshot],settings:{title:'気象'},orderB:[q.id]};
